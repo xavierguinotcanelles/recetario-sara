@@ -14,6 +14,7 @@
 
   const STORAGE_SHOPPING = "diez_sellos_shopping_v4";
   const STORAGE_SOUND = "diez_sellos_sound_v4";
+  const STORAGE_RECIPE_CHECKS = "diez_sellos_recipe_checks_v4";
 
   const state = {
     dishFilter: "all",
@@ -23,6 +24,7 @@
     activeRecipeId: null,
     activeJarId: null,
     shoppingChecked: loadJSON(STORAGE_SHOPPING, {}),
+    recipeChecks: loadJSON(STORAGE_RECIPE_CHECKS, {}),
     soundEnabled: loadJSON(STORAGE_SOUND, true),
     timer: {
       recipeId: null,
@@ -394,7 +396,8 @@
             </div>
             ${shoppingGroupsHtml}
             <div class="shopping-actions">
-              <button type="button" class="btn-outline" id="copy-shopping-btn">📋 Copiar pendientes</button>
+              <button type="button" class="btn-outline" id="copy-shopping-btn">📋 Copiar lista</button>
+              <button type="button" class="btn-outline" id="img-shopping-btn">🖼️ Guardar imagen</button>
               <button type="button" class="btn-outline" id="reset-shopping-btn">Desmarcar todo</button>
             </div>
           </div>
@@ -402,26 +405,256 @@
       </div>`;
   }
 
-  function copyActiveShoppingList() {
-    const menu = DATA.menus.find((m) => m.id === state.activeMenuId) || DATA.menus[0];
-    const allItems = menu.shoppingList.flatMap((g) => g.items);
-    const pending = allItems.filter((it) => !state.shoppingChecked[it.id]);
-    const toCopy = pending.length ? pending : allItems;
-    const header = `${menu.number} · ${menu.title} — Lista del súper:\n`;
-    const body = toCopy.map((it) => `- ${it.text}`).join("\n");
-    const fullText = header + body;
+  function stripJarBrackets(str) {
+    return String(str).replace(/\s*\[Nº\s?(\d+)\]/g, " (bote Nº$1)");
+  }
 
+  function buildShoppingText(title, missingItems, haveItems) {
+    const lines = [`${title} — Lista de la compra`];
+    lines.push("");
+    lines.push(`POR COMPRAR (${missingItems.length}):`);
+    if (missingItems.length) {
+      missingItems.forEach((txt) => lines.push(`☐ ${stripJarBrackets(txt)}`));
+    } else {
+      lines.push("¡Todo listo! Ya tienes todos los ingredientes.");
+    }
+    if (haveItems.length) {
+      lines.push("");
+      lines.push(`YA TENGO EN CASA (${haveItems.length}):`);
+      haveItems.forEach((txt) => lines.push(`✓ ${stripJarBrackets(txt)}`));
+    }
+    return lines.join("\n");
+  }
+
+  function copyTextToClipboard(fullText, successMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(fullText).then(
-        () => showToast("Lista copiada para llevar al súper"),
-        () => fallbackCopy(fullText)
+        () => showToast(successMsg),
+        () => fallbackCopy(fullText, successMsg)
       );
     } else {
-      fallbackCopy(fullText);
+      fallbackCopy(fullText, successMsg);
     }
   }
 
-  function fallbackCopy(text) {
+  function copyActiveShoppingList() {
+    const menu = DATA.menus.find((m) => m.id === state.activeMenuId) || DATA.menus[0];
+    const allItems = menu.shoppingList.flatMap((g) => g.items);
+    const missing = allItems.filter((it) => !state.shoppingChecked[it.id]).map((it) => it.text);
+    const have = allItems.filter((it) => Boolean(state.shoppingChecked[it.id])).map((it) => it.text);
+    const fullText = buildShoppingText(`${menu.number} · ${menu.title}`, missing, have);
+    copyTextToClipboard(fullText, "Lista copiada (por comprar + ya tengo)");
+  }
+
+  function wrapCanvasLines(ctx, text, maxWidth) {
+    const words = text.split(/\s+/);
+    const lines = [];
+    let current = "";
+    words.forEach((w) => {
+      const test = current ? `${current} ${w}` : w;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = w;
+      } else {
+        current = test;
+      }
+    });
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function generateShoppingCardImage(title, subtitle, missingItems, haveItems, fileSlug) {
+    const W = 1080;
+    const padX = 78;
+    const contentW = W - padX * 2;
+
+    // Measure height dynamically first
+    const measureCanvas = document.createElement("canvas");
+    const mctx = measureCanvas.getContext("2d");
+    mctx.font = '400 30px "EB Garamond", Georgia, serif';
+
+    const missingWrapped = missingItems.map((t) => wrapCanvasLines(mctx, stripJarBrackets(t), contentW - 56));
+    const haveWrapped = haveItems.map((t) => wrapCanvasLines(mctx, stripJarBrackets(t), contentW - 56));
+
+    const lineH = 42;
+    let totalH = 260; // top header + divider
+    totalH += 64; // "POR COMPRAR" heading
+    if (missingWrapped.length) {
+      missingWrapped.forEach((ls) => { totalH += ls.length * lineH + 14; });
+    } else {
+      totalH += 56;
+    }
+    if (haveWrapped.length) {
+      totalH += 84; // divider + "YA TENGO EN CASA"
+      haveWrapped.forEach((ls) => { totalH += ls.length * lineH + 12; });
+    }
+    totalH += 130; // footer
+
+    const H = Math.max(900, totalH);
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // Warm paper background
+    ctx.fillStyle = "#FAF7F2";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle double editorial frame
+    ctx.strokeStyle = "#E2D9CB";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+
+    // Vermilion hanko badge top-right
+    ctx.save();
+    ctx.translate(W - 116, 78);
+    ctx.rotate(-0.04);
+    ctx.fillStyle = "#FFFDF9";
+    ctx.strokeStyle = "#C43E2B";
+    ctx.lineWidth = 4;
+    ctx.fillRect(0, 0, 56, 56);
+    ctx.strokeRect(0, 0, 56, 56);
+    ctx.fillStyle = "#C43E2B";
+    ctx.font = '700 34px "Cormorant Garamond", Georgia, serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("十", 28, 30);
+    ctx.restore();
+
+    // Header
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#C43E2B";
+    ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText("DIEZ SELLOS · LISTA DE LA COMPRA", padX, 102);
+
+    ctx.fillStyle = "#1A1A1E";
+    ctx.font = '600 50px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText(title, padX, 158, contentW - 84);
+
+    ctx.fillStyle = "#5A5854";
+    ctx.font = 'italic 26px "EB Garamond", Georgia, serif';
+    ctx.fillText(subtitle, padX, 198, contentW - 84);
+
+    // Hairline divider
+    ctx.strokeStyle = "#D5CDC0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(padX, 226);
+    ctx.lineTo(W - padX, 226);
+    ctx.stroke();
+
+    // Section 1: POR COMPRAR
+    let y = 282;
+    ctx.fillStyle = "#C43E2B";
+    ctx.font = '700 23px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`POR COMPRAR (${missingItems.length})`, padX, y);
+    y += 44;
+
+    ctx.font = '400 30px "EB Garamond", Georgia, serif';
+    if (!missingWrapped.length) {
+      ctx.fillStyle = "#5A5854";
+      ctx.fillText("¡Todo listo! Ya tienes todos los ingredientes en casa.", padX, y);
+      y += 52;
+    } else {
+      missingWrapped.forEach((lines) => {
+        // Crisp empty checkbox
+        ctx.strokeStyle = "#C43E2B";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(padX, y - 24, 26, 26);
+
+        ctx.fillStyle = "#1A1A1E";
+        lines.forEach((line, li) => {
+          ctx.fillText(line, padX + 46, y + li * lineH);
+        });
+        y += lines.length * lineH + 14;
+      });
+    }
+
+    // Section 2: YA TENGO EN CASA
+    if (haveWrapped.length) {
+      y += 22;
+      ctx.strokeStyle = "#E6E0D6";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      y += 48;
+
+      ctx.fillStyle = "#5A5854";
+      ctx.font = '700 21px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`YA TENGO EN CASA (${haveItems.length})`, padX, y);
+      y += 40;
+
+      ctx.font = '400 28px "EB Garamond", Georgia, serif';
+      haveWrapped.forEach((lines) => {
+        ctx.fillStyle = "#8C877E";
+        ctx.fillText("✓", padX + 4, y);
+        lines.forEach((line, li) => {
+          const ly = y + li * lineH;
+          ctx.fillText(line, padX + 46, ly);
+          const tw = ctx.measureText(line).width;
+          ctx.strokeStyle = "rgba(140, 135, 126, 0.65)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(padX + 46, ly - 9);
+          ctx.lineTo(padX + 46 + tw, ly - 9);
+          ctx.stroke();
+        });
+        y += lines.length * lineH + 12;
+      });
+    }
+
+    // Footer
+    ctx.fillStyle = "#8C877E";
+    ctx.font = 'italic 22px "EB Garamond", Georgia, serif';
+    ctx.fillText("Recetario Crispi para Sara · xavierguinotcanelles.github.io/recetario-sara", padX, H - 62);
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        showToast("No se pudo generar la imagen");
+        return;
+      }
+      const filename = `lista-compra-${fileSlug}.png`;
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: `Lista de compra · ${title}` }).catch(() => {
+          triggerBlobDownload(blob, filename);
+        });
+      } else {
+        triggerBlobDownload(blob, filename);
+      }
+    }, "image/png");
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast("Imagen de la lista guardada");
+  }
+
+  function downloadActiveMenuShoppingImage() {
+    const menu = DATA.menus.find((m) => m.id === state.activeMenuId) || DATA.menus[0];
+    const allItems = menu.shoppingList.flatMap((g) => g.items);
+    const missing = allItems.filter((it) => !state.shoppingChecked[it.id]).map((it) => it.text);
+    const have = allItems.filter((it) => Boolean(state.shoppingChecked[it.id])).map((it) => it.text);
+    generateShoppingCardImage(
+      `${menu.number} · ${menu.title}`,
+      menu.origin,
+      missing,
+      have,
+      menu.id
+    );
+  }
+
+  function fallbackCopy(text, successMsg = "Lista copiada para llevar al súper") {
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.style.position = "fixed";
@@ -430,7 +663,7 @@
     ta.select();
     try {
       document.execCommand("copy");
-      showToast("Lista copiada para llevar al súper");
+      showToast(successMsg);
     } catch (_) {
       showToast("No se pudo copiar automáticamente");
     }
@@ -503,6 +736,7 @@
           <div>
             <h3 class="jar-title">${escapeHtml(jar.name)}</h3>
             <div class="jar-brand">${escapeHtml(jar.brand)}</div>
+            <span class="storage-badge is-${jar.storage} jar-storage-inline">${escapeHtml(jar.storageLabel)}</span>
           </div>
           <p class="jar-desc">${escapeHtml(jar.description)}</p>
           <div class="jar-recipes">
@@ -681,20 +915,36 @@
       })
       .join("");
 
+    let ingIdx = 0;
     const ingredientsHtml = r.ingredients
       .map(
         (grp) => `
       <div class="ing-group">
         <h4 class="ing-group-title">${escapeHtml(grp.group)}</h4>
         <ul class="ing-list">
-          ${grp.items.map((item) => `<li>${formatRecipeText(item)}</li>`).join("")}
+          ${grp.items
+            .map((item) => {
+              const key = `r${r.id}_i${ingIdx++}`;
+              const done = Boolean(state.recipeChecks[key]);
+              return `<li class="ing-check-item ${done ? "is-done" : ""}" data-recipe-check="${key}">
+                <span class="ing-check-box" aria-hidden="true">✓</span>
+                <span class="ing-check-text">${formatRecipeText(item)}</span>
+              </li>`;
+            })
+            .join("")}
         </ul>
       </div>`
       )
       .join("");
 
     const beforeHtml = r.beforeStart.map((b) => `<li>${formatRecipeText(b)}</li>`).join("");
-    const stepsHtml = r.steps.map((s) => `<li><div>${formatRecipeText(s)}</div></li>`).join("");
+    const stepsHtml = r.steps
+      .map((s, sIdx) => {
+        const key = `r${r.id}_s${sIdx}`;
+        const done = Boolean(state.recipeChecks[key]);
+        return `<li class="step-check-item ${done ? "is-done" : ""}" data-recipe-check="${key}"><div>${formatRecipeText(s)}</div></li>`;
+      })
+      .join("");
     const tipsHtml = r.tips.map((t) => `<p>${formatRecipeText(t)}</p>`).join("");
 
     const body = document.getElementById("modal-body");
@@ -749,23 +999,37 @@
         </div>
       </section>
 
-      <!-- Acordiones expandibles: Ingredientes y Pasos -->
+      <!-- Acordiones abiertos por defecto para cocinar directo -->
       <div class="accordion-tools">
-        <button type="button" class="btn-outline" data-accordion-toggle="expand">Expandir ingredientes y pasos</button>
+        <button type="button" class="btn-outline" data-accordion-toggle="collapse">Contraer ingredientes y pasos</button>
       </div>
 
-      <details class="rec-accordion" id="acc-ing">
+      <details class="rec-accordion" id="acc-ing" open>
         <summary>
-          <span>Lo que necesitas <span class="summary-sub">(${totalIngredientsCount} líneas · toca cualquier [Nº] para ver el bote)</span></span>
+          <span class="summary-title-wrap">
+            <span>Lo que necesitas</span>
+            <span class="summary-sub">${totalIngredientsCount} ingredientes · marca lo que ya tienes o toca un [Nº]</span>
+          </span>
         </summary>
         <div class="accordion-body">
           ${ingredientsHtml}
+          <div class="recipe-shop-bar">
+            <span class="recipe-shop-hint">¿Vas a comprar para este plato? Marca arriba lo que ya tienes:</span>
+            <div class="recipe-shop-btns">
+              <button type="button" class="btn-outline-sm" data-recipe-copy-shop="${r.id}">📋 Copiar lo que falta</button>
+              <button type="button" class="btn-outline-sm" data-recipe-img-shop="${r.id}">🖼️ Imagen compra</button>
+              <button type="button" class="btn-outline-sm" data-recipe-reset-checks="${r.id}">Reiniciar marcas</button>
+            </div>
+          </div>
         </div>
       </details>
 
-      <details class="rec-accordion" id="acc-steps">
+      <details class="rec-accordion" id="acc-steps" open>
         <summary>
-          <span>Antes de empezar y paso a paso <span class="summary-sub">(${r.steps.length} pasos)</span></span>
+          <span class="summary-title-wrap">
+            <span>Antes de empezar y paso a paso</span>
+            <span class="summary-sub">${r.steps.length} pasos · toca cada paso para tacharlo al hacerlo</span>
+          </span>
         </summary>
         <div class="accordion-body">
           <div class="before-box">
@@ -1032,14 +1296,14 @@
 
     const nextBtn = document.getElementById("timer-next-stage");
     const r = getRecipe(t.recipeId);
-    if (t.status === "done" && r) {
+    if (r) {
       if (t.pass < t.repeatTotal) {
         nextBtn.hidden = false;
-        nextBtn.textContent = `Pasada ${t.pass + 1}/${t.repeatTotal} ▶`;
+        nextBtn.textContent = `Pasada ${t.pass + 1}/${t.repeatTotal} →`;
       } else if (t.stageIndex + 1 < r.timers.length) {
         const nextStage = r.timers[t.stageIndex + 1];
         nextBtn.hidden = false;
-        nextBtn.textContent = `Siguiente: ${nextStage.minutes}m ${nextStage.mode}`;
+        nextBtn.textContent = `Sig: ${nextStage.minutes}m →`;
       } else {
         nextBtn.hidden = true;
       }
@@ -1137,9 +1401,81 @@
         return;
       }
 
-      // Copy / Reset shopping list
+      // Copy / Image / Reset shopping list (Menu)
       if (target.closest("#copy-shopping-btn")) {
         copyActiveShoppingList();
+        return;
+      }
+
+      if (target.closest("#img-shopping-btn")) {
+        downloadActiveMenuShoppingImage();
+        return;
+      }
+
+      // Recipe checkable ingredients & steps (ignore clicks on [Nº] jar buttons)
+      const checkRow = target.closest("[data-recipe-check]");
+      if (checkRow && !target.closest("[data-jar-id]")) {
+        const key = checkRow.getAttribute("data-recipe-check");
+        if (state.recipeChecks[key]) {
+          delete state.recipeChecks[key];
+          checkRow.classList.remove("is-done");
+        } else {
+          state.recipeChecks[key] = true;
+          checkRow.classList.add("is-done");
+        }
+        saveJSON(STORAGE_RECIPE_CHECKS, state.recipeChecks);
+        return;
+      }
+
+      // Recipe-level shopping copy / PNG image / reset
+      const recCopyBtn = target.closest("[data-recipe-copy-shop]");
+      if (recCopyBtn) {
+        const r = getRecipe(recCopyBtn.getAttribute("data-recipe-copy-shop"));
+        if (r) {
+          const missing = [], have = [];
+          let idx = 0;
+          r.ingredients.forEach((grp) => grp.items.forEach((item) => {
+            const k = `r${r.id}_i${idx++}`;
+            if (state.recipeChecks[k]) have.push(item);
+            else missing.push(item);
+          }));
+          copyTextToClipboard(buildShoppingText(`${r.id} · ${r.shortTitle}`, missing, have), "Lista del plato copiada");
+        }
+        return;
+      }
+
+      const recImgBtn = target.closest("[data-recipe-img-shop]");
+      if (recImgBtn) {
+        const r = getRecipe(recImgBtn.getAttribute("data-recipe-img-shop"));
+        if (r) {
+          const missing = [], have = [];
+          let idx = 0;
+          r.ingredients.forEach((grp) => grp.items.forEach((item) => {
+            const k = `r${r.id}_i${idx++}`;
+            if (state.recipeChecks[k]) have.push(item);
+            else missing.push(item);
+          }));
+          generateShoppingCardImage(
+            `${r.id} · ${r.shortTitle}`,
+            `${r.country} · ${r.servings}`,
+            missing,
+            have,
+            `plato-${r.id}`
+          );
+        }
+        return;
+      }
+
+      const recResetBtn = target.closest("[data-recipe-reset-checks]");
+      if (recResetBtn) {
+        const rid = Number(recResetBtn.getAttribute("data-recipe-reset-checks"));
+        Object.keys(state.recipeChecks).forEach((k) => {
+          if (k.startsWith(`r${rid}_`)) delete state.recipeChecks[k];
+        });
+        saveJSON(STORAGE_RECIPE_CHECKS, state.recipeChecks);
+        const r = getRecipe(rid);
+        if (r) renderRecipeModalContent(r);
+        showToast("Marcas del plato reiniciadas");
         return;
       }
 
