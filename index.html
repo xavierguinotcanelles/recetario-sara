@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF7F2">
+  <title>Diez sellos — Recetario Crispi para Sara</title>
+  <meta name="description" content="La otra mitad del recetario impreso «Diez sellos»: fotos en color de los 10 platos, temporizadores para la Ninja CRISPi, menús con lista del súper y los 18 botes de la despensa.">
+  <meta property="og:title" content="Diez sellos — Recetario Crispi para Sara">
+  <meta property="og:description" content="Fotos en color, temporizadores para la Ninja CRISPi, tres menús para dos y la despensa de Oriental Market.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="img/p01.webp">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF7F2'/%3E%3Crect x='7' y='7' width='50' height='50' rx='8' fill='none' stroke='%23C43E2B' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-weight='700' font-size='32' fill='%23C43E2B'%3E%E5%8D%81%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#platos">Ir a los platos</a>
+
+  <!-- Sticky Top Nav -->
+  <header class="site-nav" id="top">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="Inicio · Diez sellos">
+        <span class="mini-hanko" aria-hidden="true">十</span>
+        <span class="brand-text">Diez sellos</span>
+      </a>
+      <nav class="nav-links" aria-label="Secciones del recetario">
+        <a href="#platos" data-nav="platos">Platos</a>
+        <a href="#menus" data-nav="menus">Menús</a>
+        <a href="#despensa" data-nav="despensa">Despensa</a>
+        <a href="#crispi" data-nav="crispi">Crispi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="hanko-badge" aria-hidden="true">クリスピ</span>
+            <span class="kicker-label">Edición v4 · Compañero de cocina</span>
+          </div>
+          <h1>Diez sellos</h1>
+          <p class="hero-subtitle">La otra mitad del recetario · Fotos en color, temporizadores para la Crispi y despensa</p>
+          <p class="hero-lead">
+            El cuaderno de papel viaja en carbón, tinta y sellos bermellón, sin fotos en color ni enlaces.
+            Aquí tienes los diez platos tal como salen de la <strong>Ninja CRISPi</strong>, avisos de tiempo a un toque,
+            la compra del súper para cada menú y los dieciocho botes de la despensa.
+          </p>
+          <ul class="hero-stats" aria-label="Resumen del recetario">
+            <li><strong>10</strong> recetas</li>
+            <li aria-hidden="true" class="dot">·</li>
+            <li><strong>18</strong> botes</li>
+            <li aria-hidden="true" class="dot">·</li>
+            <li><strong>Ninja CRISPi</strong> 3,8 L &amp; 2,3 L</li>
+          </ul>
+        </div>
+        <aside class="hero-strip" aria-label="Vista rápida de platos">
+          <div class="hero-strip-grid" id="hero-strip-grid"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Galería de los 10 platos -->
+    <section class="band wrap" id="platos" aria-labelledby="heading-platos">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">01 · Galería en color</p>
+          <h2 id="heading-platos">Los diez platos</h2>
+        </div>
+        <p class="band-note">Toca cualquier plato para abrir su foto completa, temporizadores Crispi, ingredientes con sus botes <code>[Nº]</code> y pasos.</p>
+      </div>
+
+      <div class="filter-bar" role="toolbar" aria-label="Filtrar platos">
+        <button type="button" class="filter-pill is-active" data-dish-filter="all">Todos <span>(10)</span></button>
+        <button type="button" class="filter-pill" data-dish-filter="japon">Japón <span>(5)</span></button>
+        <button type="button" class="filter-pill" data-dish-filter="corea">Corea <span>(2)</span></button>
+        <button type="button" class="filter-pill" data-dish-filter="sudeste-china">Vietnam · Tailandia · China <span>(3)</span></button>
+        <button type="button" class="filter-pill" data-dish-filter="no-spice">Sin picante</button>
+        <button type="button" class="filter-pill" data-dish-filter="quick">Rápidas ≤ 30 min</button>
+      </div>
+
+      <div class="dish-grid" id="dish-grid"></div>
+    </section>
+
+    <!-- Tres menús para dos + Lista de compra del súper -->
+    <section class="band wrap" id="menus" aria-labelledby="heading-menus">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">02 · Para cocinar en ronda</p>
+          <h2 id="heading-menus">Tres menús para dos</h2>
+        </div>
+        <p class="band-note">Una sola Crispi. Regla de oro: primero lo que aguanta templado; al final, lo que cruje al momento.</p>
+      </div>
+
+      <div class="menu-tabs" role="tablist" aria-label="Menús para dos" id="menu-tabs"></div>
+      <div class="menu-panel" id="menu-panel"></div>
+    </section>
+
+    <!-- La despensa (18 botes) -->
+    <section class="band wrap" id="despensa" aria-labelledby="heading-despensa">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">03 · Bote a bote · Oriental Market</p>
+          <h2 id="heading-despensa">La despensa</h2>
+        </div>
+        <p class="band-note">Los dieciocho productos de la caja, numerados del 1 al 18. Toca un plato para abrir su receta o repón en Oriental Market.</p>
+      </div>
+
+      <div class="pantry-controls">
+        <div class="filter-bar" role="toolbar" aria-label="Filtrar despensa">
+          <button type="button" class="filter-pill is-active" data-pantry-filter="all">Todos <span>(18)</span></button>
+          <button type="button" class="filter-pill" data-pantry-filter="nevera">Nevera al abrir <span>(8)</span></button>
+          <button type="button" class="filter-pill" data-pantry-filter="alacena">Alacena <span>(10)</span></button>
+        </div>
+        <label class="pantry-search">
+          <span class="sr-only">Buscar en la despensa</span>
+          <input type="search" id="pantry-search" placeholder="Buscar bote o ingrediente…" autocomplete="off">
+        </label>
+      </div>
+
+      <p class="pantry-hint">Consejo: revisa siempre la etiqueta de cada bote al abrirlo (en especial ponzu y mirin, que van a la nevera).</p>
+      <div class="pantry-grid" id="pantry-grid"></div>
+    </section>
+
+    <!-- Guía rápida de la Crispi -->
+    <section class="band wrap band-last" id="crispi" aria-labelledby="heading-crispi">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">04 · Referencia rápida · FN201</p>
+          <h2 id="heading-crispi">Guía rápida de la Crispi</h2>
+        </div>
+        <p class="band-note">Tu Crispi no pide temperatura, solo modo y tiempo. Manda el punto: el color, el cuchillo o el termómetro.</p>
+      </div>
+      <div id="crispi-guide"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-seal" aria-hidden="true">
+        <svg viewBox="0 0 64 40" width="44" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+          <path d="M6 20 L22 7 L42 20 L22 33 Z"/>
+          <path d="M42 20 L58 8 L54 20 L58 32 Z"/>
+          <path d="M22 7 L26 20 L22 33"/>
+          <path d="M6 20 L26 20"/>
+        </svg>
+      </div>
+      <p class="footer-title">Hecho a mano para Sara · <em>Diez sellos</em></p>
+      <p class="footer-sub">La otra mitad del recetario impreso. Fotos de los platos procedentes de las recetas originales enlazadas en cada ficha.</p>
+      <p class="footer-links"><a href="#top">Volver arriba ↑</a></p>
+    </div>
+  </footer>
+
+  <!-- Modal / Drawer de Receta -->
+  <div class="modal-backdrop" id="recipe-modal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+      <div class="modal-topbar">
+        <div class="modal-nav-group">
+          <button type="button" class="icon-btn" id="modal-prev" aria-label="Receta anterior">← Anterior</button>
+          <span class="modal-counter" id="modal-counter">1 / 10</span>
+          <button type="button" class="icon-btn" id="modal-next" aria-label="Siguiente receta">Siguiente →</button>
+        </div>
+        <button type="button" class="close-btn" id="modal-close" aria-label="Cerrar receta">✕</button>
+      </div>
+      <div class="modal-scroll" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Popover / Mini-ficha de Bote de Despensa -->
+  <div class="jar-backdrop" id="jar-modal" hidden>
+    <div class="jar-dialog" role="dialog" aria-modal="true" aria-labelledby="jar-modal-title" tabindex="-1">
+      <button type="button" class="close-btn jar-close" id="jar-close" aria-label="Cerrar bote">✕</button>
+      <div id="jar-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Barra de Temporizador Crispi fijada abajo -->
+  <aside class="timer-bar" id="timer-bar" hidden aria-live="polite">
+    <div class="timer-progress-track" aria-hidden="true">
+      <div class="timer-progress-fill" id="timer-progress-fill"></div>
+    </div>
+    <div class="wrap timer-inner">
+      <div class="timer-meta">
+        <div class="timer-badges">
+          <span class="mode-badge" id="timer-mode">Air Fry</span>
+          <span class="timer-pass" id="timer-pass" hidden></span>
+        </div>
+        <div class="timer-labels">
+          <strong class="timer-dish" id="timer-dish">Receta</strong>
+          <span class="timer-stage" id="timer-stage">Fase</span>
+        </div>
+      </div>
+
+      <div class="timer-clock-group">
+        <button type="button" class="timer-nudge" id="timer-minus" aria-label="Restar 1 minuto">−1m</button>
+        <output class="timer-clock" id="timer-clock">00:00</output>
+        <button type="button" class="timer-nudge" id="timer-plus" aria-label="Sumar 1 minuto">+1m</button>
+      </div>
+
+      <div class="timer-actions">
+        <button type="button" class="timer-btn timer-btn-primary" id="timer-toggle">Pausar</button>
+        <button type="button" class="timer-btn" id="timer-next-stage" hidden>Siguiente</button>
+        <button type="button" class="timer-btn" id="timer-reset" aria-label="Reiniciar">↺</button>
+        <button type="button" class="timer-btn" id="timer-sound" aria-label="Silenciar o activar aviso" title="Aviso sonoro">🔔</button>
+        <button type="button" class="timer-btn timer-btn-close" id="timer-dismiss" aria-label="Cerrar temporizador">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast sutil -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
