@@ -237,6 +237,19 @@
     }
   }
 
+  const BOOK_PAGES = {
+    1: { spread: "04–05", sara: "05" },
+    2: { spread: "06–09", sara: "09" },
+    3: { spread: "10–11", sara: "11" },
+    4: { spread: "12–13", sara: "13" },
+    5: { spread: "14–15", sara: "15" },
+    6: { spread: "16–17", sara: "17" },
+    7: { spread: "18–19", sara: "19" },
+    8: { spread: "20–21", sara: "21" },
+    9: { spread: "22–23", sara: "23" },
+    10: { spread: "24–25", sara: "25" },
+  };
+
   function renderDishGallery() {
     const grid = document.getElementById("dish-grid");
     if (!grid) return;
@@ -267,6 +280,7 @@
             <div class="dish-card-tags">
               <span class="spice-badge ${spiceBadgeClass(r.spiceLevel)}">${escapeHtml(r.spice)}</span>
               <span class="timer-count-pill">⏱ ${timerCount} ${timerCount === 1 ? "fase" : "fases"}</span>
+              <span class="book-page-pill">Libro · p. ${BOOK_PAGES[r.id]?.spread || ""}</span>
             </div>
           </div>
         </button>`;
@@ -1044,6 +1058,15 @@
         </div>
       </details>
 
+      <!-- Guiño al libro físico (La versión de Sara) -->
+      <div class="book-bridge-note">
+        <img src="img/pez_origami.webp" alt="" class="book-bridge-fish" aria-hidden="true" loading="lazy">
+        <div class="book-bridge-copy">
+          <strong>En tu libro impreso · págs. ${BOOK_PAGES[r.id]?.spread || ""}</strong>
+          <span>¿Cómo te quedó? Pega tu foto, apunta tus trucos y colorea los 5 pececitos en <em>La versión de Sara</em> (pág. ${BOOK_PAGES[r.id]?.sara || ""}).</span>
+        </div>
+      </div>
+
       <!-- Crédito receta original -->
       <div class="modal-credit">
         <span>Receta base: <strong>${escapeHtml(r.baseCredit)}</strong></span>
@@ -1629,11 +1652,24 @@
   }
 
   function handleHashRoute() {
-    const m = location.hash.match(/^#plato-(\d+)$/);
+    const hash = location.hash;
+    if (!hash) return;
+    const m = hash.match(/^#plato-(\d+)$/);
     if (m) {
       const rid = Number(m[1]);
       if (getRecipe(rid)) {
         openRecipeModal(rid, false);
+      }
+      return;
+    }
+    if (/^#(platos|menus|despensa|crispi)$/.test(hash)) {
+      const target = document.querySelector(hash);
+      if (target) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            target.scrollIntoView({ behavior: "auto", block: "start" });
+          });
+        });
       }
     }
   }

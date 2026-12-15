@@ -1381,7 +1381,7 @@ window.RECETARIO_DATA = {
           { id: "m2-f3", text: "450 g de boniato (R10)" },
           { id: "m2-f4", text: "1 zanahoria y 1 chalota (R2)" },
           { id: "m2-f5", text: "1 manojo de cilantro con raíces o tallos (R7)" },
-          { id: "m2-f6", text: "Ajo y jengibre fresco (R2, R7)" },
+          { id: "m2-f6", text: "Ajo (R2, R7) y jengibre fresco (R2)" },
           { id: "m2-f7", text: "1–2 limas (R2)" },
           { id: "m2-f8", text: "Lechuga y hierbas frescas para servir (R2)" }
         ]},
