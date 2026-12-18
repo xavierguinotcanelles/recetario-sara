@@ -238,16 +238,16 @@
   }
 
   const BOOK_PAGES = {
-    1: { spread: "04–05", sara: "05" },
-    2: { spread: "06–09", sara: "09" },
-    3: { spread: "10–11", sara: "11" },
-    4: { spread: "12–13", sara: "13" },
-    5: { spread: "14–15", sara: "15" },
-    6: { spread: "16–17", sara: "17" },
-    7: { spread: "18–19", sara: "19" },
-    8: { spread: "20–21", sara: "21" },
-    9: { spread: "22–23", sara: "23" },
-    10: { spread: "24–25", sara: "25" },
+    1: { spread: "04–05" },
+    2: { spread: "06–07" },
+    3: { spread: "08–09" },
+    4: { spread: "10–11" },
+    5: { spread: "12–13" },
+    6: { spread: "14–15" },
+    7: { spread: "16–17" },
+    8: { spread: "18–19" },
+    9: { spread: "20–21" },
+    10: { spread: "22–23" },
   };
 
   function renderDishGallery() {
@@ -1058,12 +1058,12 @@
         </div>
       </details>
 
-      <!-- Guiño al libro físico (La versión de Sara) -->
+      <!-- Guiño al libro físico -->
       <div class="book-bridge-note">
         <img src="img/pez_origami.webp" alt="" class="book-bridge-fish" aria-hidden="true" loading="lazy">
         <div class="book-bridge-copy">
-          <strong>En tu libro impreso · págs. ${BOOK_PAGES[r.id]?.spread || ""}</strong>
-          <span>¿Cómo te quedó? Pega tu foto, apunta tus trucos y colorea los 5 pececitos en <em>La versión de Sara</em> (pág. ${BOOK_PAGES[r.id]?.sara || ""}).</span>
+          <strong>En tu Recetarito impreso · págs. ${BOOK_PAGES[r.id]?.spread || ""}</strong>
+          <span>Tienes el paso a paso completo, los diagramas y el anexo de salsas raras (págs. 30–31) abiertos a doble página en tu cocina.</span>
         </div>
       </div>
 
